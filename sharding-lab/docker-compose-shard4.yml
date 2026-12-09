@@ -1,0 +1,36 @@
+version: "3.9"
+
+# リシャーディング（第 3 段）で増設される 5 番目のシャード。
+# 既存の 4 台は docker-compose-shards.yml で先に起動しておく必要がある。
+#
+# ⚠️ auto_increment offset 戦略の限界（重要な教訓）
+# 第 2 段では increment=4 / offset=1〜4 で 4 シャードの id が重ならないようにした。
+# ところがシャードが 5 つになると剰余（residue）クラスが 4 つしかないので、
+# 5 番目のシャードに与えられる固有の offset がない。つまり「シャード数 = increment」で
+# 縛る方式はリシャーディングに耐えない。
+#
+# この実習では shard4 の AUTO_INCREMENT 開始値を 10 億まで大きく飛ばして、
+# 既存シャードと実質的に衝突しないよう回避する（01_schema.sql 参照）。
+# 本番でこういう理由から Snowflake / ULID のようなシャード非依存の ID 生成器を使う。
+services:
+  shard4:
+    image: mysql:8.0
+    container_name: shardlab-shard4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: shard4
+    ports:
+      - "${SHARD4_PORT:-13311}:3306"
+    volumes:
+      - shard4_data:/var/lib/mysql
+      - ./mysql-shards/init-shard4:/docker-entrypoint-initdb.d:ro
+    command: --auto-increment-increment=4 --auto-increment-offset=1
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  shard4_data:

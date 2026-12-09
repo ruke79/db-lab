@@ -1,0 +1,86 @@
+version: "3.9"
+
+# 完全に独立した 4 つの MySQL インスタンス = 4 つの物理シャード
+# auto_increment_offset をシャードごとに変えて、中央調整なしでグローバルに一意な id を作る。
+services:
+  shard0:
+    image: mysql:8.0
+    container_name: shardlab-shard0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: shard0
+    ports:
+      - "${SHARD0_PORT:-13307}:3306"
+    volumes:
+      - shard0_data:/var/lib/mysql
+      - ./mysql-shards/init:/docker-entrypoint-initdb.d:ro
+    command: --auto-increment-increment=4 --auto-increment-offset=1
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  shard1:
+    image: mysql:8.0
+    container_name: shardlab-shard1
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: shard1
+    ports:
+      - "${SHARD1_PORT:-13308}:3306"
+    volumes:
+      - shard1_data:/var/lib/mysql
+      - ./mysql-shards/init:/docker-entrypoint-initdb.d:ro
+    command: --auto-increment-increment=4 --auto-increment-offset=2
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  shard2:
+    image: mysql:8.0
+    container_name: shardlab-shard2
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: shard2
+    ports:
+      - "${SHARD2_PORT:-13309}:3306"
+    volumes:
+      - shard2_data:/var/lib/mysql
+      - ./mysql-shards/init:/docker-entrypoint-initdb.d:ro
+    command: --auto-increment-increment=4 --auto-increment-offset=3
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  shard3:
+    image: mysql:8.0
+    container_name: shardlab-shard3
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: shard3
+    ports:
+      - "${SHARD3_PORT:-13310}:3306"
+    volumes:
+      - shard3_data:/var/lib/mysql
+      - ./mysql-shards/init:/docker-entrypoint-initdb.d:ro
+    command: --auto-increment-increment=4 --auto-increment-offset=4
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  shard0_data:
+  shard1_data:
+  shard2_data:
+  shard3_data:

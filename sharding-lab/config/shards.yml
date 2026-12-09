@@ -1,0 +1,20 @@
+# シャードレジストリ — Python / Node アプリとリシャーディングコーディネータが共有する。
+#
+# 既定値は docker-compose-shards.yml / docker-compose-shard4.yml が公開するポートと
+# 同じ値。つまり `docker compose -f docker-compose-shards.yml up -d` のあと、
+# 設定なしで Python / Node アプリを起動すればそのまま繋がる。
+#
+# ポートを変えるには sharding-lab/.env の SHARD*_PORT を直す。
+# compose とアプリが同じ変数を読むので、一箇所直せば済む。
+#
+# multi-instance mysqld（setup_multi_instance_mysql.sh）で起動した場合、ポートは同じで
+# root パスワードだけが空になる。そのときはこう実行する:
+#   SHARD_PASSWORD= python -m uvicorn app.main:app
+# （${VAR-既定値} 形式なので、空文字列がそのまま渡る）
+shards:
+  - {id: shard0, host: "${SHARD_HOST:-127.0.0.1}", port: "${SHARD0_PORT:-13307}", database: shard0, user: "${SHARD_USER:-root}", password: "${SHARD_PASSWORD-root_password}"}
+  - {id: shard1, host: "${SHARD_HOST:-127.0.0.1}", port: "${SHARD1_PORT:-13308}", database: shard1, user: "${SHARD_USER:-root}", password: "${SHARD_PASSWORD-root_password}"}
+  - {id: shard2, host: "${SHARD_HOST:-127.0.0.1}", port: "${SHARD2_PORT:-13309}", database: shard2, user: "${SHARD_USER:-root}", password: "${SHARD_PASSWORD-root_password}"}
+  - {id: shard3, host: "${SHARD_HOST:-127.0.0.1}", port: "${SHARD3_PORT:-13310}", database: shard3, user: "${SHARD_USER:-root}", password: "${SHARD_PASSWORD-root_password}"}
+  # shard4 はリシャーディング（第 3 段）で増設されるシャード。docker-compose-shard4.yml で別に起動する。
+  - {id: shard4, host: "${SHARD_HOST:-127.0.0.1}", port: "${SHARD4_PORT:-13311}", database: shard4, user: "${SHARD_USER:-root}", password: "${SHARD_PASSWORD-root_password}"}

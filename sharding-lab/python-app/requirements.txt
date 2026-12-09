@@ -1,0 +1,5 @@
+fastapi>=0.111
+uvicorn[standard]>=0.30
+mysql-connector-python>=8.0
+pydantic>=2.7
+PyYAML>=6.0

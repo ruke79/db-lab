@@ -1,0 +1,1 @@
+{"state": "STEADY", "ring_v1": {"shards": ["shard0","shard1","shard2","shard3"], "virtual_nodes": 150}, "ring_v2": null}

@@ -1,0 +1,45 @@
+server:
+  port: 8080
+
+app:
+  ring:
+    # migration_state.json が無いときだけ使われるフォールバックの値
+    virtual-nodes: 150
+  migration:
+    # リングトポロジの実際の出どころ。コーディネータ CLI がこのファイルを更新すれば
+    # アプリは再起動なしで追従する。（環境変数 MIGRATION_STATE で上書きできる）
+    state-path: ../config/migration_state.json
+    poll-interval-ms: 2000
+  shards:
+    - id: shard0
+      url: jdbc:mysql://${SHARD_HOST:localhost}:${SHARD0_PORT:13307}/shard0
+      username: ${SHARD_USER:root}
+      password: ${SHARD_PASSWORD:root_password}
+    - id: shard1
+      url: jdbc:mysql://${SHARD_HOST:localhost}:${SHARD1_PORT:13308}/shard1
+      username: ${SHARD_USER:root}
+      password: ${SHARD_PASSWORD:root_password}
+    - id: shard2
+      url: jdbc:mysql://${SHARD_HOST:localhost}:${SHARD2_PORT:13309}/shard2
+      username: ${SHARD_USER:root}
+      password: ${SHARD_PASSWORD:root_password}
+    - id: shard3
+      url: jdbc:mysql://${SHARD_HOST:localhost}:${SHARD3_PORT:13310}/shard3
+      username: ${SHARD_USER:root}
+      password: ${SHARD_PASSWORD:root_password}
+    # shard4 はリシャーディングで増設されるシャード。
+    # ここに登録されていても migration_state.json の ring_v1 に無ければトラフィックを受けない。
+    # （HikariCP は遅延接続なので、コンテナが落ちていてもアプリの起動に支障はない）
+    - id: shard4
+      url: jdbc:mysql://${SHARD_HOST:localhost}:${SHARD4_PORT:13311}/shard4
+      username: ${SHARD_USER:root}
+      password: ${SHARD_PASSWORD:root_password}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

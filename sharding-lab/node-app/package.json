@@ -1,0 +1,20 @@
+{
+  "name": "sharding-lab-node",
+  "version": "1.0.0",
+  "description": "Application-level sharding demo (consistent hashing over customer_id)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "js-yaml": "^4.1.0",
+    "mysql2": "^3.10.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
