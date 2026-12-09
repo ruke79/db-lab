@@ -1,0 +1,118 @@
+# scale-lab のコンテナ 4 種（MySQL / PostgreSQL それぞれ計測用 + 障害注入用）
+#
+#   scalelab-mysql / scalelab-pg        大規模計測用（generate_scale_data.py / measure_at_scale.py）
+#   scalelab-hw-mysql / scalelab-hw-pg  ハードウェア障害の注入用。データディレクトリが inject_hw_failure.sh が
+#                      作った専用の loop ディスク（/var/tmp/scale-lab-hw/mnt/{mysql,pg}）の上にある。
+#                      profile "hw" なので、ふつうの `docker compose up` では起動しない:
+#                        docker compose --profile hw up -d scalelab-hw-mysql scalelab-hw-pg
+#
+# 計測用の二つのエンジンはメモリを揃えてある: InnoDB バッファプール 8G ↔ shared_buffers 8G。
+# （PG は OS のページキャッシュもいっしょに使うので、完全に同じ条件ではない — README を参照）
+#
+# ポートは PORTS.md の規約（13xxx）に従う。変えるには .env に SCALELAB_*_PORT。
+
+services:
+  scalelab-mysql:
+    image: mysql:8.0
+    container_name: scalelab-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: scalelab
+      MYSQL_USER: lab
+      MYSQL_PASSWORD: lab_password
+    ports:
+      - "${SCALELAB_MYSQL_PORT:-13320}:3306"
+    volumes:
+      - scale_data:/var/lib/mysql
+      # generate_scale_data.py がチャンク CSV をここに書き、サーバ側の LOAD DATA INFILE で読む
+      - ./data:/var/lib/mysql-files
+    command: >
+      mysqld
+      --innodb-buffer-pool-size=${SCALELAB_BUFFER_POOL:-8G}
+      --innodb-redo-log-capacity=4G
+      --innodb-flush-log-at-trx-commit=2
+      --innodb-flush-method=O_DIRECT
+      --skip-log-bin
+      --max-allowed-packet=256M
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  scalelab-hw-mysql:
+    image: mysql:8.0
+    container_name: scalelab-hw-mysql
+    profiles: ["hw"]
+    # ディスク障害で mysqld が死んだら、起き上がってクラッシュ復旧を試みるままにしておく（その過程も観察の対象）
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: hwlab
+      MYSQL_USER: lab
+      MYSQL_PASSWORD: lab_password
+    ports:
+      - "${SCALELAB_HW_MYSQL_PORT:-13321}:3306"
+    volumes:
+      - /var/tmp/scale-lab-hw/mnt/mysql:/var/lib/mysql
+    # O_DIRECT + コミットごとに fsync: ページキャッシュが障害を隠さず、コミットの遅延がそのままディスクの遅延になる
+    command: >
+      mysqld
+      --innodb-buffer-pool-size=256M
+      --innodb-flush-method=O_DIRECT
+      --innodb-flush-log-at-trx-commit=1
+      --innodb-redo-log-capacity=64M
+      --skip-log-bin
+
+  scalelab-pg:
+    image: postgres:16
+    container_name: scalelab-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab_password
+      POSTGRES_DB: scalelab
+    ports:
+      - "${SCALELAB_PG_PORT:-15420}:5432"
+    volumes:
+      - scale_pg_data:/var/lib/postgresql/data
+      # チャンク CSV をサーバ側の COPY FROM '/import/...' で読む
+      - ./data:/import:ro
+    shm_size: "2g"
+    command: >
+      postgres
+      -c shared_buffers=${SCALELAB_PG_SHARED_BUFFERS:-8GB}
+      -c max_wal_size=16GB
+      -c checkpoint_timeout=15min
+      -c maintenance_work_mem=1GB
+      -c synchronous_commit=off
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d scalelab"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  scalelab-hw-pg:
+    image: postgres:16
+    container_name: scalelab-hw-pg
+    profiles: ["hw"]
+    restart: always
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab_password
+      POSTGRES_DB: hwlab
+    ports:
+      - "${SCALELAB_HW_PG_PORT:-15421}:5432"
+    volumes:
+      - /var/tmp/scale-lab-hw/mnt/pg:/var/lib/postgresql/data
+    # コミットごとに WAL の fsync（既定値をそのまま明示）。fsync が失敗すると PG は PANIC のあとクラッシュ復旧する。
+    command: >
+      postgres
+      -c shared_buffers=256MB
+      -c synchronous_commit=on
+      -c fsync=on
+
+volumes:
+  scale_data:
+  scale_pg_data:

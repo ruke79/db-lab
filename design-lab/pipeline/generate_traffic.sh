@@ -55,6 +55,7 @@ fi
 mapfile -t TOKENS < /tmp/loadtest_tokens.txt
 echo "[traffic] got ${#TOKENS[@]} tokens; starting posts, reads and interactions..."
 
+done_accounts=0
 for token in "${TOKENS[@]}"; do
   [ -z "$token" ] && continue
   for i in $(seq 1 "$N_POSTS"); do
@@ -76,7 +77,8 @@ for token in "${TOKENS[@]}"; do
         -H "Authorization: Bearer $other" >/dev/null 2>&1
     fi
   done
-  echo "  account done ($((RANDOM % 100))%)"
+  done_accounts=$((done_accounts + 1))
+  echo "  account $done_accounts/${#TOKENS[@]} done"
 done
 
 echo "[traffic] done. extract the log:"
