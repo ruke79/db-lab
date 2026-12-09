@@ -1,0 +1,56 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# --- Java / Maven ---
+target/
+*.class
+*.jar
+!**/.mvn/wrapper/maven-wrapper.jar
+
+# --- Node ---
+node_modules/
+npm-debug.log*
+package-lock.json
+
+# --- 実習の実行成果物 ---
+# 計測結果は自分で実行して埋める
+benchmark-lab/results/*
+!benchmark-lab/results/.gitkeep
+# パーティショニングラボが生成する CSV（コンテナには /data としてマウントする）
+db-partitioning-lab/data/*
+!db-partitioning-lab/data/.gitkeep
+# パーティショニングラボの benchmark.py の実行結果（JSON / CSV）
+db-partitioning-lab/results/*
+!db-partitioning-lab/results/.gitkeep
+# failover_drill.sh が残すドリル結果の CSV
+multiregion-lab/results/
+# scale-lab の計測結果と、投入用のチャンク CSV
+scale-lab/results/*
+!scale-lab/results/.gitkeep
+scale-lab/data/*
+!scale-lab/data/.gitkeep
+# oci-failover-lab の probe ログとイベント（サービス内部の IP が入っている）
+oci-failover-lab/results/
+
+# --- ポートなどローカル環境の設定（PORTS.md を参照）---
+.env
+!.env.example
+# setup_two_hosts.sh が作る、物理 2 台のトポロジレジストリ
+sharding-lab/config/shards.two-hosts.yml
+
+# --- ローカルの状態とログ ---
+*.log
+!design-lab/pipeline/samples/*.log
+*.pid
+mysql-data/
+pgdata/
+
+# --- エディタ / OS ---
+.DS_Store
+.idea/
+.vscode/
+*.swp
