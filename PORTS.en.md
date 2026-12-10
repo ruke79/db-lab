@@ -18,6 +18,7 @@ one place.
 | 3307-3311 | **13307-13311** | Shard MySQL |
 | 3320-3321 | **13320-13321** | scale-lab MySQL |
 | 5420-5421 | **15420-15421** | scale-lab PostgreSQL |
+| 5440 | **15440** | Citus coordinator |
 
 Everything lands inside 13000-15999, below the Linux default ephemeral port range
 (32768-60999), so the kernel will not grab one at random either.
@@ -25,7 +26,8 @@ Everything lands inside 13000-15999, below the Linux default ephemeral port rang
 ## Allocation table
 
 Only ports actually opened on the host are listed. Ports that containers use to talk
-to each other (Mastodon's internal DB, for instance) cannot collide, so they are left out.
+to each other (the Citus workers, Mastodon's internal DB) cannot collide, so they are
+left out.
 
 | Port | Lab | Service | Environment variable |
 |---|---|---|---|
@@ -40,6 +42,7 @@ to each other (Mastodon's internal DB, for instance) cannot collide, so they are
 | 13321 | scale-lab | MySQL for failure injection (`--profile hw`) | `SCALELAB_HW_MYSQL_PORT` |
 | 15420 | scale-lab | PostgreSQL for measurement | `SCALELAB_PG_PORT` |
 | 15421 | scale-lab | PostgreSQL for failure injection (`--profile hw`) | `SCALELAB_HW_PG_PORT` |
+| 15440 | citus-lab | Coordinator | `CITUS_COORD_PORT` |
 
 The application HTTP ports are already distinct from each other: 8080 (Spring),
 8081 (Python), 8082 (Node). design-lab starts no database of its own

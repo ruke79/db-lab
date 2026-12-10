@@ -13,23 +13,22 @@
 ./lab.sh up partitioning # 起動（起動後に「次にやること」も出る）
 ```
 
-## 四つのラボ
+## 五つのラボ
 
 | ラボ | 何をするか | コンテナ |
 |---|---|---|
 | [`design-lab/`](./design-lab/README.md) | シャードキーを決める 0〜6 段階のプレイブックと、候補キーを定量評価するツール。実アプリ（Mastodon）からクエリログを取って評価にかけるパイプラインまで | 不要 |
 | [`db-partitioning-lab/`](./db-partitioning-lab/README.md) | PostgreSQL 16 と MySQL 8.0 で **Range / Hash / List** のパーティショニングを作り、パーティショニングのない表と速さを比べる。「プルーニングは索引の代わりにならない」が数字で出てくる | MySQL + PostgreSQL |
 | [`sharding-lab/`](./sharding-lab/README.md) | `customer_id` を一貫性ハッシュで 4 つの独立した MySQL へ振り分けるシャーディングを **Spring Boot / FastAPI / Express** の三つで実装。無停止リシャーディング・グローバル二次索引・無停止スキーマ移行・一貫したバックアップ・障害注入（テスト 53 件） | MySQL 4〜5 台 |
+| [`citus-lab/`](./citus-lab/README.md) | 分散 PostgreSQL（Citus）。アプリではなく **DB 自体が分散**するとき、手で書いた実装では表現すらできなかった交差シャードの結合と分散トランザクションが当たり前になる — そして何に縛られるか | コーディネータ + ワーカ 3 台 |
 | [`scale-lab/`](./scale-lab/README.md) | 合否のない計測。行数を 10 倍にしたとき運用操作の時間がどう伸びるか（定数 / 線形 / 超線形）、サーバパラメータの A/B、loop デバイスでのディスク障害注入 | MySQL + PostgreSQL |
 
 順番に意味がある。**db-partitioning-lab で「表を分ける」を見てから → design-lab でキーを選び
-→ sharding-lab で「インスタンスを分ける」を実装して壊し → scale-lab で規模を上げる**。
+→ sharding-lab で「インスタンスを分ける」を実装して壊し → citus-lab で「DB にやらせる」と
+比べ → scale-lab で規模を上げる**。
 どこから読んでも困らないようにはしてあるが、パーティショニングとシャーディングの差が
 まだはっきりしないなら db-partitioning-lab から、シャードキーの決め方を探しているなら
 design-lab の `SHARD_KEY_PLAYBOOK.md` から読むのが早い。
-
-> 文書の中に `citus-lab` への参照がいくつか残っている。手元にはあるがまだこのリポジトリに
-> 出していないラボで、順に追加していく。いま読めるのは上の四つだけだ。
 
 ## はじめに
 

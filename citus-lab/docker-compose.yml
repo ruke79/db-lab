@@ -1,0 +1,79 @@
+version: "3.9"
+
+# Citus のクラスタ: コーディネータ 1 台 + ワーカ 3 台。
+#
+# sharding-lab で手で書いたもの（ノードの配置、ルーティング、複製）を Citus は内蔵している。
+# コーディネータが SQL を受けてどのワーカへ送るかを決め（distributed query planner）、
+# 複数のワーカの結果をまとめる（executor）。これが手製のルーティング層の役目にあたる。
+#
+# イメージ: citusdata/citus:13.0（PostgreSQL 17 が土台）。
+#   14.0（PG18）が最新だが、この実習は安定を取って 13.0 を既定にしている。
+#   タグを変えるだけで 14.0 に上げられる。
+
+x-citus-image: &citus-image
+  image: citusdata/citus:13.0
+  environment: &citus-env
+    POSTGRES_USER: postgres
+    POSTGRES_PASSWORD: citus_password
+    POSTGRES_DB: shardlab
+    # ワーカ同士、コーディネータとワーカの間を認証なしで話せるように（実習専用）
+    PGUSER: postgres
+    PGPASSWORD: citus_password
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U postgres -d shardlab"]
+    interval: 5s
+    timeout: 5s
+    retries: 20
+
+services:
+  coordinator:
+    <<: *citus-image
+    container_name: citus-coordinator
+    environment:
+      <<: *citus-env
+    ports:
+      - "${CITUS_COORD_PORT:-15440}:5432"
+    volumes:
+      - coordinator_data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    labels:
+      - "com.citusdata.role=Coordinator"
+
+  worker1:
+    <<: *citus-image
+    container_name: citus-worker1
+    environment:
+      <<: *citus-env
+    volumes:
+      - worker1_data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    labels:
+      - "com.citusdata.role=Worker"
+
+  worker2:
+    <<: *citus-image
+    container_name: citus-worker2
+    environment:
+      <<: *citus-env
+    volumes:
+      - worker2_data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    labels:
+      - "com.citusdata.role=Worker"
+
+  worker3:
+    <<: *citus-image
+    container_name: citus-worker3
+    environment:
+      <<: *citus-env
+    volumes:
+      - worker3_data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    labels:
+      - "com.citusdata.role=Worker"
+
+volumes:
+  coordinator_data:
+  worker1_data:
+  worker2_data:
+  worker3_data:

@@ -13,24 +13,21 @@ and ends with numbers you measured yourself.
 ./lab.sh up partitioning # start one (it then prints what to do next)
 ```
 
-## The four labs
+## The five labs
 
 | Lab | What it does | Containers |
 |---|---|---|
 | [`design-lab/`](./design-lab/README.en.md) | A 0-6 stage playbook for choosing a shard key, plus a tool that evaluates candidate keys quantitatively - and a pipeline that pulls query logs out of a real application (Mastodon) and feeds them to that evaluation | None |
 | [`db-partitioning-lab/`](./db-partitioning-lab/README.en.md) | **Range / Hash / List** partitioning in PostgreSQL 16 and MySQL 8.0, compared against a non-partitioned table. "Pruning is not a substitute for an index" shows up here as a number | MySQL + PostgreSQL |
 | [`sharding-lab/`](./sharding-lab/README.en.md) | Sharding that routes `customer_id` through a consistent hash to four independent MySQL instances, implemented three times over in **Spring Boot / FastAPI / Express**. Online resharding, a global secondary index, online schema migration, globally consistent backups, failure injection (53 tests) | 4-5 MySQL |
+| [`citus-lab/`](./citus-lab/README.en.md) | Distributed PostgreSQL (Citus). When **the database itself** is distributed rather than the application, cross-shard joins and distributed transactions - things the hand-rolled version could not even express - become ordinary, and you see what you are locked into | Coordinator + 3 workers |
 | [`scale-lab/`](./scale-lab/README.en.md) | Measurement without pass/fail. How the time of operational tasks grows when the row count goes up 10x (constant / linear / superlinear), A/B of server parameters, disk failure injection on a loop device | MySQL + PostgreSQL |
 
 The order means something: **see "split one table" in db-partitioning-lab, choose a key
-in design-lab, implement and break "split across instances" in sharding-lab, then scale
-it in scale-lab.** Any one of them stands on its own. If the difference between
+in design-lab, implement and break "split across instances" in sharding-lab, compare it
+with "let the database do it" in citus-lab, then scale it in scale-lab.** Any one of them stands on its own. If the difference between
 partitioning and sharding is still fuzzy, start at db-partitioning-lab; if you came for
 how to pick a shard key, `SHARD_KEY_PLAYBOOK.en.md` in design-lab is the fastest way in.
-
-> A few references to `citus-lab` remain in the documents. That lab exists locally but is
-> not in this repository yet; it will be added in turn. For now, only the four above are
-> here to read.
 
 ## Getting started
 

@@ -30,6 +30,7 @@ partitioning|db-partitioning-lab|docker-compose.yml|600|Range / Hash / List の�
 sharding|sharding-lab|docker-compose-shards.yml|2000|アプリケーションレベルのシャーディング（MySQL 4 台 + アプリ 3 つ）
 shard4|sharding-lab|docker-compose-shard4.yml|500|リシャーディングで増設する 5 つめのシャード
 scale|scale-lab|docker-compose.yml|1200|大規模データの計測（MySQL + PostgreSQL）
+citus|citus-lab|docker-compose.yml|1200|分散 PostgreSQL（コーディネータ + ワーカ 3 台）
 "
 
 # ═══════════════════════════════════════════════════════════════════
@@ -122,13 +123,13 @@ cmd_next() {
   if [ -z "$name" ]; then
     echo "使い方: ./lab.sh next <ラボ>"
     echo
-    echo "  コンテナのラボ   : partitioning  sharding  shard4  scale"
+    echo "  コンテナのラボ   : partitioning  sharding  shard4  scale  citus"
     echo "  コンテナ不要     : design"
     return 1
   fi
 
   case "$name" in
-    partitioning|sharding|shard4|scale|design) ;;
+    partitioning|sharding|shard4|scale|citus|design) ;;
     *)
       echo "知らないラボ: $name" >&2
       echo "  ./lab.sh next （引数なし）で一覧が出ます。" >&2
@@ -213,6 +214,24 @@ STEPS
        sudo scripts/inject_hw_failure.sh teardown        # 片付け
 
   文書: scale-lab/README.md
+STEPS
+    ;;
+    citus) cat <<'STEPS'
+  cd citus-lab        # 分散 PostgreSQL。アプリではなく DB がルーティングする
+
+  1) ワーカ 3 台を登録 → 分散 / 参照テーブル + データ
+       ./scripts/01-register-workers.sh
+       ./scripts/02-setup-tables.sh
+  2) 見どころ — 実行計画で交差シャードの結合を観察する
+       ./scripts/03-query-demos.sh
+  3) 障害とリバランス
+       ./scripts/04-failure-demo.sh
+       ./scripts/05-rebalance-demo.sh
+  4) 実クラスタでの検証 5 項目（README の「検証の水準」を断定する）
+       ./scripts/verify.sh
+
+  接続: psql -h 127.0.0.1 -p 15440 -U postgres shardlab
+  文書: citus-lab/README.md, COMPARISON.md
 STEPS
     ;;
     design) cat <<'STEPS'
@@ -351,6 +370,7 @@ PORTS="
 13321|SCALELAB_HW_MYSQL_PORT|scale|MySQL (profile hw)
 15420|SCALELAB_PG_PORT|scale|PostgreSQL (measure)
 15421|SCALELAB_HW_PG_PORT|scale|PostgreSQL (profile hw)
+15440|CITUS_COORD_PORT|citus|Citus coordinator
 "
 
 # ポートが LISTEN 中なら 0。ss → lsof → bash /dev/tcp の順で、あるものを使う。

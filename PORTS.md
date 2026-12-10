@@ -17,6 +17,7 @@
 | 3307〜3311 | **13307〜13311** | シャードの MySQL |
 | 3320〜3321 | **13320〜13321** | scale-lab の MySQL |
 | 5420〜5421 | **15420〜15421** | scale-lab の PostgreSQL |
+| 5440 | **15440** | Citus のコーディネータ |
 
 すべて 13000〜15999 に収まる。Linux の既定の一時ポート範囲（32768〜60999）より
 下なので、カーネルが勝手に取っていくこともない。
@@ -24,7 +25,7 @@
 ## 割り当て表
 
 ホストに実際に開くポートだけを書いた。コンテナ同士だけで話すポート
-（Mastodon の内部 DB など）は衝突の対象にならないので外した。
+（Citus のワーカ、Mastodon の内部 DB など）は衝突の対象にならないので外した。
 
 | ポート | ラボ | サービス | 環境変数 |
 |---|---|---|---|
@@ -39,6 +40,7 @@
 | 13321 | scale-lab | 障害注入用 MySQL（`--profile hw`） | `SCALELAB_HW_MYSQL_PORT` |
 | 15420 | scale-lab | 計測用 PostgreSQL | `SCALELAB_PG_PORT` |
 | 15421 | scale-lab | 障害注入用 PostgreSQL（`--profile hw`） | `SCALELAB_HW_PG_PORT` |
+| 15440 | citus-lab | コーディネータ | `CITUS_COORD_PORT` |
 
 アプリケーションの HTTP ポートは 8080（Spring）・8081（Python）・8082（Node）で
 すでに互いに分かれている。design-lab は DB を立てない（`pipeline/setup_mastodon.sh` が
