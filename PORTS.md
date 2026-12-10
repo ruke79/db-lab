@@ -12,6 +12,8 @@
 
 | 元 | このリポジトリ | 何 |
 |---|---|---|
+| 3306 | **13306** | MySQL |
+| 5432 | **15432** | PostgreSQL |
 | 3307〜3311 | **13307〜13311** | シャードの MySQL |
 | 3320〜3321 | **13320〜13321** | scale-lab の MySQL |
 | 5420〜5421 | **15420〜15421** | scale-lab の PostgreSQL |
@@ -26,6 +28,8 @@
 
 | ポート | ラボ | サービス | 環境変数 |
 |---|---|---|---|
+| 13306 | db-partitioning-lab | MySQL | `PARTLAB_MYSQL_PORT` |
+| 15432 | db-partitioning-lab | PostgreSQL | `PARTLAB_PG_PORT` |
 | 13307 | sharding-lab | shard0 | `SHARD0_PORT` |
 | 13308 | sharding-lab | shard1 | `SHARD1_PORT` |
 | 13309 | sharding-lab | shard2 | `SHARD2_PORT` |

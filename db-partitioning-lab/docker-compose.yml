@@ -1,0 +1,61 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: partlab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab_password
+      POSTGRES_DB: partlab
+    ports:
+      # ホストに PostgreSQL がすでに入っていてもぶつからないように 15432 を使う。
+      # 変えるならこのディレクトリに .env を置いて PARTLAB_PG_PORT を指定する（../PORTS.md）。
+      - "${PARTLAB_PG_PORT:-15432}:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+      - ./data:/data
+    shm_size: "1g"
+    command: >
+      postgres
+      -c shared_buffers=512MB
+      -c work_mem=64MB
+      -c max_wal_size=2GB
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d partlab"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mysql:
+    image: mysql:8.0
+    container_name: partlab-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password
+      MYSQL_DATABASE: partlab
+      MYSQL_USER: lab
+      MYSQL_PASSWORD: lab_password
+    ports:
+      # ホストに MySQL がすでに入っていてもぶつからないように 13306 を使う。
+      # 変えるならこのディレクトリに .env を置いて PARTLAB_MYSQL_PORT を指定する（../PORTS.md）。
+      - "${PARTLAB_MYSQL_PORT:-13306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init:/docker-entrypoint-initdb.d:ro
+      - ./data:/data
+    command: >
+      --local-infile=1
+      --secure-file-priv=""
+      --innodb-buffer-pool-size=${PARTLAB_MYSQL_BUFFER_POOL:-512M}
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  pg_data:
+  mysql_data:

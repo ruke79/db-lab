@@ -26,6 +26,7 @@ C_BLU=$'\033[34m'; C_DIM=$'\033[2m'; C_RST=$'\033[0m'; C_BLD=$'\033[1m'
 
 # ラボの定義: 名前|ディレクトリ|compose ファイル|推定メモリ MB|説明
 LABS="
+partitioning|db-partitioning-lab|docker-compose.yml|600|Range / Hash / List のパーティショニングの比較（MySQL + PostgreSQL）
 sharding|sharding-lab|docker-compose-shards.yml|2000|アプリケーションレベルのシャーディング（MySQL 4 台 + アプリ 3 つ）
 shard4|sharding-lab|docker-compose-shard4.yml|500|リシャーディングで増設する 5 つめのシャード
 scale|scale-lab|docker-compose.yml|1200|大規模データの計測（MySQL + PostgreSQL）
@@ -121,13 +122,13 @@ cmd_next() {
   if [ -z "$name" ]; then
     echo "使い方: ./lab.sh next <ラボ>"
     echo
-    echo "  コンテナのラボ   : sharding  shard4  scale"
+    echo "  コンテナのラボ   : partitioning  sharding  shard4  scale"
     echo "  コンテナ不要     : design"
     return 1
   fi
 
   case "$name" in
-    sharding|shard4|scale|design) ;;
+    partitioning|sharding|shard4|scale|design) ;;
     *)
       echo "知らないラボ: $name" >&2
       echo "  ./lab.sh next （引数なし）で一覧が出ます。" >&2
@@ -138,6 +139,27 @@ cmd_next() {
   echo "${C_BLD}[$name] 次にやること${C_RST}"
   echo
   case "$name" in
+    partitioning) cat <<'STEPS'
+  cd db-partitioning-lab
+
+  1) データを作る — 飛ばすと 2) が失敗する（既定で 500 万行、1〜2 分）
+       python3 scripts/generate_data.py
+       ROWS=1000000 python3 scripts/generate_data.py     # 軽く
+  2) 投入
+       ./scripts/load_postgres.sh
+       ./scripts/load_mysql.sh
+  3) ベンチマーク
+       pip install -r scripts/requirements.txt --break-system-packages
+       python3 scripts/benchmark.py
+
+  参考: MySQL の投入が PostgreSQL より遅いのは正常（InnoDB の二次索引の更新）。
+        2,000 万行を超えるなら .env の PARTLAB_MYSQL_BUFFER_POOL を 2G 以上に。
+
+  接続: psql -h 127.0.0.1 -p 15432 -U lab partlab
+        mysql -h 127.0.0.1 -P 13306 -u lab -p partlab
+  文書: db-partitioning-lab/README.md
+STEPS
+    ;;
     sharding) cat <<'STEPS'
   cd sharding-lab
 
@@ -239,7 +261,7 @@ cmd_list() {
       [ -z "$n" ] && continue
       echo "$n|${m}MB|$desc"
     done
-  } | { command -v column >/dev/null 2>&1 && column -t -s'|' || awk -F'|' '{printf "%-10s %-8s %s\n", $1, $2, $3}'; } | sed 's/^/  /'
+  } | { command -v column >/dev/null 2>&1 && column -t -s'|' || awk -F'|' '{printf "%-13s %-8s %s\n", $1, $2, $3}'; } | sed 's/^/  /'
   echo
   echo "  ${C_DIM}compose のないラボ: design-lab（スクリプトだけで動く。${C_RST}"
   echo "  ${C_DIM}                    pipeline/setup_mastodon.sh は Mastodon 側の compose を使う）${C_RST}"
@@ -318,6 +340,8 @@ cmd_watch() {
 # 規約上ホストに開くポート。変更の規則と根拠は PORTS.md に。
 # ポート|環境変数|ラボ|サービス
 PORTS="
+13306|PARTLAB_MYSQL_PORT|partitioning|MySQL
+15432|PARTLAB_PG_PORT|partitioning|PostgreSQL
 13307|SHARD0_PORT|sharding|shard0
 13308|SHARD1_PORT|sharding|shard1
 13309|SHARD2_PORT|sharding|shard2
@@ -357,7 +381,7 @@ cmd_ports() {
   local tmp; tmp="$(mktemp)"
 
   # 全角文字は printf がバイトで数えるので幅が崩れる。見出しは ASCII のままにする。
-  printf "  %-7s %-10s %-24s %s\n" "PORT" "LAB" "SERVICE" "STATE"
+  printf "  %-7s %-12s %-24s %s\n" "PORT" "LAB" "SERVICE" "STATE"
   echo "  ─────────────────────────────────────────────────────────────"
   while IFS='|' read -r port var lab svc; do
     [ -z "$port" ] && continue
@@ -377,7 +401,7 @@ cmd_ports() {
     fi
     local shown="$effective"
     [ "$effective" != "$port" ] && shown="$effective*"
-    printf "  %-7s %-10s %-24s %b\n" "$shown" "$lab" "$svc" "$state"
+    printf "  %-7s %-12s %-24s %b\n" "$shown" "$lab" "$svc" "$state"
   done <<< "$PORTS"
 
   echo
@@ -440,7 +464,7 @@ case "${1:-help}" in
   watch       資源を実時間で監視
   down-all    全部停止
 
-はじめてなら: ./lab.sh doctor  →  ./lab.sh list  →  ./lab.sh up sharding
+はじめてなら: ./lab.sh doctor  →  ./lab.sh list  →  ./lab.sh up partitioning
 詰まったら:   ./lab.sh next <ラボ>
 USAGE
     ;;

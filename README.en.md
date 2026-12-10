@@ -2,31 +2,35 @@
 
 [日本語](README.md) | [English](README.en.md)
 
-Implementing **application-level sharding** in three languages on a single local machine,
-resharding it without downtime, then scaling it up and breaking it. This is not a set of
-essays: each lab starts at `docker compose up` and ends with numbers you measured yourself.
+From splitting a single table to implementing **application-level sharding** in three
+languages, resharding it without downtime, then scaling it up and breaking it - all on
+one local machine. This is not a set of essays: each lab starts at `docker compose up`
+and ends with numbers you measured yourself.
 
 ```bash
 ./lab.sh doctor          # diagnose this machine (tools, resources, ports)
 ./lab.sh list            # list the labs
-./lab.sh up sharding     # start one (it then prints what to do next)
+./lab.sh up partitioning # start one (it then prints what to do next)
 ```
 
-## The three labs
+## The four labs
 
 | Lab | What it does | Containers |
 |---|---|---|
 | [`design-lab/`](./design-lab/README.en.md) | A 0-6 stage playbook for choosing a shard key, plus a tool that evaluates candidate keys quantitatively - and a pipeline that pulls query logs out of a real application (Mastodon) and feeds them to that evaluation | None |
+| [`db-partitioning-lab/`](./db-partitioning-lab/README.en.md) | **Range / Hash / List** partitioning in PostgreSQL 16 and MySQL 8.0, compared against a non-partitioned table. "Pruning is not a substitute for an index" shows up here as a number | MySQL + PostgreSQL |
 | [`sharding-lab/`](./sharding-lab/README.en.md) | Sharding that routes `customer_id` through a consistent hash to four independent MySQL instances, implemented three times over in **Spring Boot / FastAPI / Express**. Online resharding, a global secondary index, online schema migration, globally consistent backups, failure injection (53 tests) | 4-5 MySQL |
 | [`scale-lab/`](./scale-lab/README.en.md) | Measurement without pass/fail. How the time of operational tasks grows when the row count goes up 10x (constant / linear / superlinear), A/B of server parameters, disk failure injection on a loop device | MySQL + PostgreSQL |
 
-The order means something: **choose a key in design-lab, implement and break it in
-sharding-lab, then scale it in scale-lab.** Any one of them stands on its own, but if
-this is your first visit, `SHARD_KEY_PLAYBOOK.en.md` in design-lab is the fastest way in.
+The order means something: **see "split one table" in db-partitioning-lab, choose a key
+in design-lab, implement and break "split across instances" in sharding-lab, then scale
+it in scale-lab.** Any one of them stands on its own. If the difference between
+partitioning and sharding is still fuzzy, start at db-partitioning-lab; if you came for
+how to pick a shard key, `SHARD_KEY_PLAYBOOK.en.md` in design-lab is the fastest way in.
 
-> A few references to `db-partitioning-lab` and `citus-lab` remain in the documents.
-> Those labs exist locally but are not in this repository yet; they will be added in turn.
-> For now, only the three above are here to read.
+> A few references to `citus-lab` remain in the documents. That lab exists locally but is
+> not in this repository yet; it will be added in turn. For now, only the four above are
+> here to read.
 
 ## Getting started
 
