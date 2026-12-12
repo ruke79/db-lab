@@ -62,3 +62,7 @@ on the hardware, so read them as ratios between comparable runs, never as absolu
 
 Each lab ships its documents twice: Japanese (`*.md`) and English (`*.en.md`).
 Comments inside the code are in Japanese.
+
+## License
+
+MIT License — see [`LICENSE`](./LICENSE).
